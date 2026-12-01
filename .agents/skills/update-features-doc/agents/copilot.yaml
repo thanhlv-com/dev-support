@@ -1,0 +1,4 @@
+interface:
+  display_name: "Update Features Doc"
+  short_description: "Scan the extension codebase and generate or sync FEATURES.md accurately."
+  default_prompt: "Run the update-features-doc skill to inspect the current codebase and update FEATURES.md with all supported features, toggles, permissions, and dev commands."
