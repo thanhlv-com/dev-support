@@ -8,6 +8,7 @@ import {
 } from './background/historyHandler';
 import { createMessageRouter } from './background/messageRouter';
 import { StorageAndProxyHandlers } from './background/storageAndProxyHandlers';
+import { syncSwaggerYamlRules } from './background/swaggerDnrManager';
 import ProxyManager from './features/proxy/ProxyManager';
 import { StorageManager } from './features/storage-manager/StorageManager';
 import { isMediumUrl } from './utils/domain';
@@ -31,10 +32,12 @@ class ExtensionBackgroundController {
     this.setupTabUpdateListener();
     this.setupAlarmListener();
     this.setupContextMenuListener();
+    this.setupStorageChangeListener();
 
     chrome.alarms.create('cleanup', { periodInMinutes: 360 });
     await setupHistoryDeletionAlarms();
     await this.initializeProxyConfiguration();
+    await this.initializeSwaggerYamlRules();
   }
 
   private setupInstallListener(): void {
@@ -172,6 +175,27 @@ class ExtensionBackgroundController {
       await this.proxyManager.initialize();
     } catch (error) {
       console.error('Error initializing proxy configuration:', error);
+    }
+  }
+
+  private setupStorageChangeListener(): void {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'sync' || !changes.swaggerViewer) {
+        return;
+      }
+      const enabled = changes.swaggerViewer.newValue !== false;
+      void syncSwaggerYamlRules(enabled);
+    });
+  }
+
+  private async initializeSwaggerYamlRules(): Promise<void> {
+    try {
+      const result = (await chrome.storage.sync.get(['swaggerViewer'])) as {
+        swaggerViewer?: boolean;
+      };
+      await syncSwaggerYamlRules(result.swaggerViewer !== false);
+    } catch (error) {
+      console.error('Error initializing Swagger YAML DNR rules:', error);
     }
   }
 }

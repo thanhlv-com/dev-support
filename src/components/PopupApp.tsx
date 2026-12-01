@@ -1,4 +1,5 @@
 import React from 'react';
+import { FeatureTogglesSection } from './popup/FeatureTogglesSection';
 import {
   HistorySection,
   ImageDownloadSection,
@@ -10,9 +11,11 @@ import { usePopupController } from './popup/usePopupController';
 const PopupApp: React.FC = () => {
   const {
     status,
+    featureFlags,
     storageData,
     captureStatus,
     imageDownloadStatus,
+    handleToggleFeature,
     handleScreenCapture,
     handleImageDownload,
     handleStorageAction,
@@ -29,6 +32,12 @@ const PopupApp: React.FC = () => {
 
       <main className="main-content">
         <div className="admin-section">
+          <FeatureTogglesSection
+            features={featureFlags}
+            onToggle={(feature, enabled) => {
+              void handleToggleFeature(feature, enabled);
+            }}
+          />
           <QuickActionsSection
             captureStatus={captureStatus}
             onCapture={(fullPage) => {

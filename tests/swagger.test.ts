@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { buildYamlUrlDnrRule } from '../src/background/swaggerDnrManager';
 import {
   detectSwaggerFromText,
   isSwaggerSpecObject
@@ -86,4 +87,15 @@ test('resolveSpecForSourceUrl populates missing Swagger 2.0 host and schemes', (
 test('buildSpecDownloadFilename keeps valid extension or falls back by format', () => {
   assert.equal(buildSpecDownloadFilename('https://example.com/specs/petstore.yml', 'yaml'), 'petstore.yml');
   assert.equal(buildSpecDownloadFilename('https://example.com/v3/api-docs', 'json'), 'swagger-spec.json');
+});
+
+test('buildYamlUrlDnrRule matches .yaml and .yml URLs on main_frame and sets text/plain', () => {
+  const rule = buildYamlUrlDnrRule();
+  const regex = new RegExp(rule.condition.regexFilter || '', 'i');
+
+  assert.equal(regex.test('http://quickgg.top/be-swagger-api/openapi-main-all.yaml'), true);
+  assert.equal(regex.test('https://raw.githubusercontent.com/org/repo/main/api.yml?token=abc'), true);
+  assert.equal(regex.test('https://example.com/api/swagger.json'), false);
+  assert.deepEqual(rule.condition.resourceTypes, ['main_frame']);
+  assert.equal(rule.action.responseHeaders?.[0]?.value, 'text/plain; charset=utf-8');
 });

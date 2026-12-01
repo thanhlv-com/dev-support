@@ -16,6 +16,7 @@
     "proxy",
     "webRequest",
     "webRequestAuthProvider",
+    "declarativeNetRequest",
     "cookies"
   ],
   "host_permissions": [

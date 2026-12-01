@@ -957,3 +957,107 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Feature Controls Section in Popup Admin Panel */
+.features-section {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-lg);
+}
+
+.features-section h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.popup-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popup-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.popup-toggle-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-primary);
+}
+
+.popup-toggle-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.popup-toggle-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.popup-toggle-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.popup-switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.popup-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.popup-switch-slider {
+  position: absolute;
+  inset: 0;
+  background-color: var(--border-secondary);
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.popup-switch-slider::before {
+  content: '';
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.popup-switch input:checked + .popup-switch-slider {
+  background-color: var(--accent-primary);
+}
+
+.popup-switch input:checked + .popup-switch-slider::before {
+  transform: translateX(18px);
+}

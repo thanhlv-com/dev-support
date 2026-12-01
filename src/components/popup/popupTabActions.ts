@@ -1,6 +1,45 @@
 import { createAndDownloadImageZip } from '../../features/image-downloader/ImageZipService';
 import { StorageManager } from '../../features/storage-manager/StorageManager';
+import { isHttpUrl } from '../../utils/domain';
 import { generateScreenshotFilename } from '../../utils/download';
+import { PopupFeatureFlags, PopupToggleableFeature } from './FeatureTogglesSection';
+
+interface SyncFeatureFlags {
+  freediumFeature?: boolean;
+  jsonViewer?: boolean;
+  swaggerViewer?: boolean;
+  imageDownloader?: boolean;
+  historyDeletion?: HistoryDeletionConfig;
+}
+
+export async function loadActiveFeatureSummary(): Promise<{
+  flags: PopupFeatureFlags;
+  activeCount: number;
+}> {
+  const result = (await chrome.storage.sync.get([
+    'freediumFeature',
+    'jsonViewer',
+    'swaggerViewer',
+    'imageDownloader',
+    'historyDeletion'
+  ])) as SyncFeatureFlags;
+
+  const flags: PopupFeatureFlags = {
+    freediumFeature: result.freediumFeature !== false,
+    jsonViewer: result.jsonViewer !== false,
+    swaggerViewer: result.swaggerViewer !== false,
+    imageDownloader: result.imageDownloader !== false
+  };
+
+  let activeCount = 0;
+  if (flags.freediumFeature) activeCount++;
+  if (flags.jsonViewer) activeCount++;
+  if (flags.swaggerViewer) activeCount++;
+  if (flags.imageDownloader) activeCount++;
+  if (result.historyDeletion?.enabled) activeCount++;
+
+  return { flags, activeCount };
+}
 
 // Self-contained function serialized by chrome.scripting.executeScript.
 function scrapeTabImagesForPopup(): ImageInfo[] {
@@ -108,4 +147,26 @@ export async function collectAndZipTabImages(
   return createAndDownloadImageZip(images, (state) => {
     onProgress(`Adding image ${state.completed + 1}/${state.total} to zip...`);
   });
+}
+
+export async function persistAndBroadcastFeatureToggle(
+  feature: PopupToggleableFeature,
+  enabled: boolean
+): Promise<void> {
+  await chrome.storage.sync.set({ [feature]: enabled });
+
+  const tabs = await chrome.tabs.query({});
+  const notifications = tabs
+    .filter((tab): tab is chrome.tabs.Tab & { id: number; url: string } =>
+      tab.id !== undefined && Boolean(tab.url) && isHttpUrl(tab.url!)
+    )
+    .map(async (tab) => {
+      try {
+        await chrome.tabs.sendMessage(tab.id, { action: 'toggleFeature', feature, enabled });
+      } catch (tabError) {
+        console.debug(`Tab ${tab.id} has no active content script:`, tabError);
+      }
+    });
+
+  await Promise.allSettled(notifications);
 }

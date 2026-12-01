@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
+  PopupFeatureFlags,
+  PopupToggleableFeature
+} from './FeatureTogglesSection';
+import {
   collectAndZipTabImages,
   deleteHistoryByRetention,
   executeTabStorageAction,
+  loadActiveFeatureSummary,
+  persistAndBroadcastFeatureToggle,
   requestTabCapture
 } from './popupTabActions';
 
@@ -25,18 +31,16 @@ export interface ActionBannerStatus {
   type: 'loading' | 'success' | 'error';
 }
 
-interface SyncFeatureFlags {
-  freediumFeature?: boolean;
-  jsonViewer?: boolean;
-  swaggerViewer?: boolean;
-  imageDownloader?: boolean;
-  historyDeletion?: HistoryDeletionConfig;
-}
-
 export function usePopupController() {
   const [status, setStatus] = useState<PopupStatusSummary>({
     currentUrl: 'Loading...',
     activeCount: 0
+  });
+  const [featureFlags, setFeatureFlags] = useState<PopupFeatureFlags>({
+    swaggerViewer: true,
+    jsonViewer: true,
+    freediumFeature: true,
+    imageDownloader: true
   });
   const [storageData, setStorageData] = useState<PopupStorageSummary | null>(null);
   const [captureStatus, setCaptureStatus] = useState<ActionBannerStatus | null>(null);
@@ -60,22 +64,9 @@ export function usePopupController() {
 
   const updateActiveCount = async (): Promise<void> => {
     try {
-      const result = (await chrome.storage.sync.get([
-        'freediumFeature',
-        'jsonViewer',
-        'swaggerViewer',
-        'imageDownloader',
-        'historyDeletion'
-      ])) as SyncFeatureFlags;
-
-      let count = 0;
-      if (result.freediumFeature !== false) count++;
-      if (result.jsonViewer !== false) count++;
-      if (result.swaggerViewer !== false) count++;
-      if (result.imageDownloader !== false) count++;
-      if (result.historyDeletion?.enabled) count++;
-
-      setStatus((prev) => ({ ...prev, activeCount: count }));
+      const { flags, activeCount } = await loadActiveFeatureSummary();
+      setFeatureFlags(flags);
+      setStatus((prev) => ({ ...prev, activeCount }));
     } catch (error) {
       console.error('Error updating active count:', error);
       setStatus((prev) => ({ ...prev, activeCount: 0 }));
@@ -214,15 +205,31 @@ export function usePopupController() {
     }
   };
 
+  const handleToggleFeature = async (
+    feature: PopupToggleableFeature,
+    enabled: boolean
+  ): Promise<void> => {
+    setFeatureFlags((prev) => ({ ...prev, [feature]: enabled }));
+    try {
+      await persistAndBroadcastFeatureToggle(feature, enabled);
+      await updateActiveCount();
+    } catch (error) {
+      console.error(`Error toggling ${feature}:`, error);
+      setFeatureFlags((prev) => ({ ...prev, [feature]: !enabled }));
+    }
+  };
+
   const openSettings = (): void => {
     chrome.runtime.openOptionsPage();
   };
 
   return {
     status,
+    featureFlags,
     storageData,
     captureStatus,
     imageDownloadStatus,
+    handleToggleFeature,
     handleScreenCapture,
     handleImageDownload,
     handleStorageAction,
