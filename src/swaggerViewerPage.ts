@@ -1,12 +1,16 @@
-import { resolveSpecForSourceUrl } from './features/swagger-viewer/swaggerSpecUtils';
+import {
+  normalizeSwaggerDefaultUi,
+  resolveSpecForSourceUrl
+} from './features/swagger-viewer/swaggerSpecUtils';
 import {
   copyTextWithButtonFeedback,
   downloadRawSpecFile,
+  mountRapiDocIntoDom,
   mountRedocIframe,
   mountSwaggerUiIntoDom
 } from './features/swagger-viewer/viewerRenderers';
 
-export type ViewerTabMode = 'swagger' | 'redoc' | 'raw';
+export type ViewerTabMode = SwaggerDefaultUi | 'raw';
 
 export interface SwaggerSpecPayload {
   spec: Record<string, unknown>;
@@ -35,6 +39,7 @@ class SwaggerViewerPageController {
   private defaultUi: SwaggerDefaultUi = 'swagger';
   private swaggerRendered = false;
   private redocRendered = false;
+  private rapidocRendered = false;
   private cleanupRedoc: (() => void) | null = null;
 
   constructor() {
@@ -47,22 +52,35 @@ class SwaggerViewerPageController {
   }
 
   private bindToolbarActions(): void {
-    document.getElementById('tab-swagger-ui')?.addEventListener('click', () => this.switchView('swagger'));
-    document.getElementById('tab-redoc')?.addEventListener('click', () => this.switchView('redoc'));
-    document.getElementById('tab-raw-source')?.addEventListener('click', () => this.switchView('raw'));
+    const tabBindings: Array<[string, ViewerTabMode]> = [
+      ['tab-swagger-ui', 'swagger'],
+      ['tab-redoc', 'redoc'],
+      ['tab-rapidoc', 'rapidoc'],
+      ['tab-raw-source', 'raw']
+    ];
+    tabBindings.forEach(([id, mode]) => {
+      document.getElementById(id)?.addEventListener('click', () => this.switchView(mode));
+    });
 
-    const defaultBtn = document.getElementById('btn-set-default');
-    defaultBtn?.addEventListener('click', () => {
+    document.getElementById('btn-set-default')?.addEventListener('click', () => {
       void this.handleSetCurrentAsDefault();
     });
 
     const copyButton = document.getElementById('btn-copy-spec');
     copyButton?.addEventListener('click', () => {
-      void this.handleCopyRaw(copyButton);
+      if (this.currentPayload) {
+        void copyTextWithButtonFeedback(this.currentPayload.rawText, copyButton);
+      }
     });
 
     document.getElementById('btn-download-spec')?.addEventListener('click', () => {
-      this.handleDownloadRaw();
+      if (this.currentPayload) {
+        downloadRawSpecFile(
+          this.currentPayload.rawText,
+          this.currentPayload.sourceUrl,
+          this.currentPayload.format
+        );
+      }
     });
   }
 
@@ -103,7 +121,7 @@ class SwaggerViewerPageController {
 
     this.currentPayload = payload;
     this.resolvedSpec = resolveSpecForSourceUrl(payload.spec, payload.sourceUrl);
-    this.defaultUi = payload.defaultUi === 'redoc' ? 'redoc' : 'swagger';
+    this.defaultUi = normalizeSwaggerDefaultUi(payload.defaultUi);
 
     document.title = `${payload.title} - OpenAPI Viewer`;
     this.updateHeaderMeta(payload);
@@ -133,24 +151,25 @@ class SwaggerViewerPageController {
   private switchView(mode: ViewerTabMode): void {
     this.activeMode = mode;
 
-    const swaggerEl = document.getElementById('swagger-ui');
-    const redocEl = document.getElementById('redoc-wrapper');
-    const rawEl = document.getElementById('raw-source-view');
+    const views: Array<[ViewerTabMode, string, string]> = [
+      ['swagger', 'swagger-ui', 'tab-swagger-ui'],
+      ['redoc', 'redoc-wrapper', 'tab-redoc'],
+      ['rapidoc', 'rapidoc-wrapper', 'tab-rapidoc'],
+      ['raw', 'raw-source-view', 'tab-raw-source']
+    ];
 
-    if (swaggerEl) swaggerEl.hidden = mode !== 'swagger';
-    if (redocEl) redocEl.hidden = mode !== 'redoc';
-    if (rawEl) rawEl.hidden = mode !== 'raw';
+    views.forEach(([viewMode, panelId, tabId]) => {
+      const panel = document.getElementById(panelId);
+      if (panel) panel.hidden = mode !== viewMode;
+      document.getElementById(tabId)?.classList.toggle('is-active', mode === viewMode);
+    });
 
-    document.getElementById('tab-swagger-ui')?.classList.toggle('is-active', mode === 'swagger');
-    document.getElementById('tab-redoc')?.classList.toggle('is-active', mode === 'redoc');
-    document.getElementById('tab-raw-source')?.classList.toggle('is-active', mode === 'raw');
-
-    this.ensureRendererInitialized(mode, redocEl);
+    this.ensureRendererInitialized(mode);
     this.updateDefaultButtonState();
   }
 
-  private ensureRendererInitialized(mode: ViewerTabMode, redocWrapper: HTMLElement | null): void {
-    if (!this.resolvedSpec) {
+  private ensureRendererInitialized(mode: ViewerTabMode): void {
+    if (!this.resolvedSpec || mode === 'raw') {
       return;
     }
 
@@ -159,19 +178,36 @@ class SwaggerViewerPageController {
         mountSwaggerUiIntoDom(this.resolvedSpec);
         this.swaggerRendered = true;
       } catch (error) {
-        console.error('Failed to render Swagger UI:', error);
-        this.showError(
-          `Failed to render Swagger UI: ${error instanceof Error ? error.message : 'Unknown error'}`
-        );
+        this.handleRenderFailure('Swagger UI', error);
       }
       return;
     }
 
-    if (mode === 'redoc' && !this.redocRendered && redocWrapper) {
+    if (mode === 'redoc' && !this.redocRendered) {
+      const wrapper = document.getElementById('redoc-wrapper');
+      if (!wrapper) return;
       this.cleanupRedoc?.();
-      this.cleanupRedoc = mountRedocIframe(redocWrapper, this.resolvedSpec);
+      this.cleanupRedoc = mountRedocIframe(wrapper, this.resolvedSpec);
       this.redocRendered = true;
+      return;
     }
+
+    if (mode === 'rapidoc' && !this.rapidocRendered) {
+      const wrapper = document.getElementById('rapidoc-wrapper');
+      if (!wrapper) return;
+      this.rapidocRendered = true;
+      void mountRapiDocIntoDom(wrapper, this.resolvedSpec).catch((error: unknown) => {
+        this.rapidocRendered = false;
+        this.handleRenderFailure('RapiDoc', error);
+      });
+    }
+  }
+
+  private handleRenderFailure(rendererName: string, error: unknown): void {
+    console.error(`Failed to render ${rendererName}:`, error);
+    this.showError(
+      `Failed to render ${rendererName}: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 
   private updateDefaultButtonState(): void {
@@ -192,7 +228,7 @@ class SwaggerViewerPageController {
   }
 
   private async handleSetCurrentAsDefault(): Promise<void> {
-    if (this.activeMode !== 'swagger' && this.activeMode !== 'redoc') {
+    if (this.activeMode === 'raw') {
       return;
     }
 
@@ -204,24 +240,6 @@ class SwaggerViewerPageController {
     } catch (error) {
       console.error('Failed to save default OpenAPI UI:', error);
     }
-  }
-
-  private async handleCopyRaw(button: HTMLElement): Promise<void> {
-    if (!this.currentPayload) {
-      return;
-    }
-    await copyTextWithButtonFeedback(this.currentPayload.rawText, button);
-  }
-
-  private handleDownloadRaw(): void {
-    if (!this.currentPayload) {
-      return;
-    }
-    downloadRawSpecFile(
-      this.currentPayload.rawText,
-      this.currentPayload.sourceUrl,
-      this.currentPayload.format
-    );
   }
 
   private hideLoading(): void {

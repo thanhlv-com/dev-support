@@ -74,6 +74,11 @@ function createPlugins(isProduction) {
           to: 'assets/redoc/redoc.standalone.js',
           info: { minimized: true }
         },
+        {
+          from: 'node_modules/rapidoc/dist/rapidoc-min.js',
+          to: 'assets/rapidoc/rapidoc-min.js',
+          info: { minimized: true }
+        },
         { from: 'public/icons', to: 'icons', noErrorOnMissing: true }
       ]
     }),

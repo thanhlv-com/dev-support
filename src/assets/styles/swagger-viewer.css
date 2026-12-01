@@ -167,3 +167,10 @@ body {
   border: none;
   display: block;
 }
+
+
+.ds-rapidoc-wrapper {
+  width: 100%;
+  height: calc(100vh - 52px);
+  background: #14191f;
+}

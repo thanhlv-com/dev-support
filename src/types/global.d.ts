@@ -46,7 +46,7 @@ declare global {
     excludePatterns: string[];
   }
 
-  type SwaggerDefaultUi = 'swagger' | 'redoc';
+  type SwaggerDefaultUi = 'swagger' | 'redoc' | 'rapidoc';
 
   // Feature settings interface
   interface FeatureSettings {

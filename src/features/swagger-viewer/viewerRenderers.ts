@@ -23,6 +23,10 @@ interface SwaggerViewerWindow extends Window {
   SwaggerUIStandalonePreset?: unknown;
 }
 
+interface RapiDocElement extends HTMLElement {
+  loadSpec: (spec: Record<string, unknown> | string) => Promise<void>;
+}
+
 const REDOC_READY_TYPE = 'DEV_SUPPORT_REDOC_READY';
 const REDOC_SPEC_TYPE = 'DEV_SUPPORT_REDOC_SPEC';
 
@@ -31,6 +35,10 @@ function generateToken(): string {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function cloneSpec(spec: Record<string, unknown>): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(spec)) as Record<string, unknown>;
 }
 
 export function mountSwaggerUiIntoDom(resolvedSpec: Record<string, unknown>): void {
@@ -44,7 +52,7 @@ export function mountSwaggerUiIntoDom(resolvedSpec: Record<string, unknown>): vo
     : [swaggerWin.SwaggerUIBundle.presets.apis];
 
   swaggerWin.SwaggerUIBundle({
-    spec: resolvedSpec,
+    spec: cloneSpec(resolvedSpec),
     dom_id: '#swagger-ui',
     deepLinking: true,
     filter: true,
@@ -63,6 +71,7 @@ export function mountRedocIframe(
   iframe.className = 'ds-redoc-frame';
   iframe.src = `redoc-viewer.html?token=${encodeURIComponent(token)}`;
   iframe.title = 'ReDoc API Documentation';
+  const specCopy = cloneSpec(resolvedSpec);
 
   const onMessage = (event: MessageEvent): void => {
     if (event.source !== iframe.contentWindow) {
@@ -75,7 +84,7 @@ export function mountRedocIframe(
     }
 
     iframe.contentWindow?.postMessage(
-      { type: REDOC_SPEC_TYPE, token, spec: resolvedSpec },
+      { type: REDOC_SPEC_TYPE, token, spec: specCopy },
       '*'
     );
   };
@@ -87,6 +96,29 @@ export function mountRedocIframe(
     window.removeEventListener('message', onMessage);
     iframe.remove();
   };
+}
+
+export async function mountRapiDocIntoDom(
+  wrapper: HTMLElement,
+  resolvedSpec: Record<string, unknown>
+): Promise<void> {
+  await customElements.whenDefined('rapi-doc');
+
+  const rapiDoc = document.createElement('rapi-doc') as RapiDocElement;
+  rapiDoc.setAttribute('render-style', 'read');
+  rapiDoc.setAttribute('theme', 'dark');
+  rapiDoc.setAttribute('show-header', 'false');
+  rapiDoc.setAttribute('allow-try', 'true');
+  rapiDoc.setAttribute('allow-authentication', 'true');
+  rapiDoc.setAttribute('allow-search', 'true');
+  rapiDoc.setAttribute('allow-advanced-search', 'true');
+  rapiDoc.setAttribute('show-method-in-nav-bar', 'as-colored-block');
+  rapiDoc.setAttribute('use-path-in-nav-bar', 'true');
+  rapiDoc.setAttribute('schema-style', 'table');
+  rapiDoc.style.cssText = 'display:block;width:100%;height:100%;';
+
+  wrapper.replaceChildren(rapiDoc);
+  await rapiDoc.loadSpec(cloneSpec(resolvedSpec));
 }
 
 export function downloadRawSpecFile(

@@ -30,15 +30,17 @@ test('parseSettingsImport whitelists only known settings and strips unknown keys
   assert.equal('maliciousKey' in parsed, false);
 });
 
-test('parseSettingsImport ignores invalid swaggerDefaultUi values', () => {
-  const input = JSON.stringify({
-    swaggerViewer: true,
-    swaggerDefaultUi: 'invalid-ui'
-  });
+test('parseSettingsImport accepts rapidoc and ignores invalid swaggerDefaultUi values', () => {
+  const validRapidoc = parseSettingsImport(
+    JSON.stringify({ swaggerViewer: true, swaggerDefaultUi: 'rapidoc' })
+  ) as Record<string, unknown>;
+  assert.equal(validRapidoc.swaggerDefaultUi, 'rapidoc');
 
-  const parsed = parseSettingsImport(input) as Record<string, unknown>;
-  assert.equal(parsed.swaggerViewer, true);
-  assert.equal('swaggerDefaultUi' in parsed, false);
+  const invalid = parseSettingsImport(
+    JSON.stringify({ swaggerViewer: true, swaggerDefaultUi: 'invalid-ui' })
+  ) as Record<string, unknown>;
+  assert.equal(invalid.swaggerViewer, true);
+  assert.equal('swaggerDefaultUi' in invalid, false);
 });
 
 test('parseSettingsImport rejects negative retentionDays', () => {

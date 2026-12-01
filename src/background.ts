@@ -11,6 +11,7 @@ import { StorageAndProxyHandlers } from './background/storageAndProxyHandlers';
 import { syncSwaggerYamlRules } from './background/swaggerDnrManager';
 import ProxyManager from './features/proxy/ProxyManager';
 import { StorageManager } from './features/storage-manager/StorageManager';
+import { normalizeSwaggerDefaultUi } from './features/swagger-viewer/swaggerSpecUtils';
 import { isMediumUrl } from './utils/domain';
 
 class ExtensionBackgroundController {
@@ -143,7 +144,7 @@ class ExtensionBackgroundController {
           freediumFeature: settings.freediumFeature !== false,
           jsonViewer: settings.jsonViewer !== false,
           swaggerViewer: settings.swaggerViewer !== false,
-          swaggerDefaultUi: settings.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger',
+          swaggerDefaultUi: normalizeSwaggerDefaultUi(settings.swaggerDefaultUi),
           imageDownloader: settings.imageDownloader !== false,
           historyDeletion: settings.historyDeletion ?? DEFAULT_HISTORY_CONFIG
         }

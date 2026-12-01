@@ -7,6 +7,7 @@ import {
 } from '../src/features/swagger-viewer/swaggerDetector';
 import {
   buildSpecDownloadFilename,
+  normalizeSwaggerDefaultUi,
   resolveSpecForSourceUrl
 } from '../src/features/swagger-viewer/swaggerSpecUtils';
 
@@ -98,4 +99,12 @@ test('buildYamlUrlDnrRule matches .yaml and .yml URLs on main_frame and sets tex
   assert.equal(regex.test('https://example.com/api/swagger.json'), false);
   assert.deepEqual(rule.condition.resourceTypes, ['main_frame']);
   assert.equal(rule.action.responseHeaders?.[0]?.value, 'text/plain; charset=utf-8');
+});
+
+test('normalizeSwaggerDefaultUi supports swagger, redoc, rapidoc and falls back to swagger', () => {
+  assert.equal(normalizeSwaggerDefaultUi('swagger'), 'swagger');
+  assert.equal(normalizeSwaggerDefaultUi('redoc'), 'redoc');
+  assert.equal(normalizeSwaggerDefaultUi('rapidoc'), 'rapidoc');
+  assert.equal(normalizeSwaggerDefaultUi('unknown'), 'swagger');
+  assert.equal(normalizeSwaggerDefaultUi(undefined), 'swagger');
 });

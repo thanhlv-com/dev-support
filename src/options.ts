@@ -1,5 +1,6 @@
 /// <reference path="types/global.d.ts" />
 
+import { normalizeSwaggerDefaultUi } from './features/swagger-viewer/swaggerSpecUtils';
 import { HistoryOptionsController } from './options/historyOptionsController';
 import { OptionsElements, queryOptionsElements, StatusType } from './options/optionsElements';
 import { ProxyOptionsController } from './options/proxyOptionsController';
@@ -55,7 +56,7 @@ class OptionsController {
         this.elements.swaggerViewer.checked = settings.swaggerViewer !== false;
       }
       if (this.elements.swaggerDefaultUi) {
-        this.elements.swaggerDefaultUi.value = settings.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger';
+        this.elements.swaggerDefaultUi.value = normalizeSwaggerDefaultUi(settings.swaggerDefaultUi);
         this.elements.swaggerDefaultUi.disabled = settings.swaggerViewer === false;
       }
       if (this.elements.imageDownloader) {
@@ -130,11 +131,15 @@ class OptionsController {
 
   private async handleSwaggerDefaultUiChange(event: Event): Promise<void> {
     const target = event.target as HTMLSelectElement;
-    const defaultUi: SwaggerDefaultUi = target.value === 'redoc' ? 'redoc' : 'swagger';
+    const defaultUi = normalizeSwaggerDefaultUi(target.value);
+    const uiLabels: Record<SwaggerDefaultUi, string> = {
+      swagger: 'Swagger UI',
+      redoc: 'ReDoc',
+      rapidoc: 'RapiDoc'
+    };
     try {
       await chrome.storage.sync.set({ swaggerDefaultUi: defaultUi });
-      const label = defaultUi === 'redoc' ? 'ReDoc' : 'Swagger UI';
-      this.showStatus(`Default OpenAPI UI set to ${label}`, 'success');
+      this.showStatus(`Default OpenAPI UI set to ${uiLabels[defaultUi]}`, 'success');
     } catch (error) {
       console.error('Error updating default OpenAPI UI:', error);
       this.showStatus('Failed to update Default OpenAPI UI', 'error');

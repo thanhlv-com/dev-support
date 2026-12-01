@@ -23,6 +23,9 @@
         <button id="tab-redoc" class="ds-swagger-btn ds-swagger-btn--tab" type="button">
           📘 ReDoc
         </button>
+        <button id="tab-rapidoc" class="ds-swagger-btn ds-swagger-btn--tab" type="button">
+          🚀 RapiDoc
+        </button>
         <button id="tab-raw-source" class="ds-swagger-btn ds-swagger-btn--tab" type="button">
           📄 Raw
         </button>
@@ -40,11 +43,13 @@
     <div id="swagger-error" class="ds-swagger-state ds-swagger-state--error" hidden></div>
     <div id="swagger-ui" hidden></div>
     <div id="redoc-wrapper" class="ds-redoc-wrapper" hidden></div>
+    <div id="rapidoc-wrapper" class="ds-rapidoc-wrapper" hidden></div>
     <pre id="raw-source-view" class="ds-swagger-raw" hidden></pre>
   </main>
 
   <script src="assets/swagger/swagger-ui-bundle.js"></script>
   <script src="assets/swagger/swagger-ui-standalone-preset.js"></script>
+  <script type="module" src="assets/rapidoc/rapidoc-min.js"></script>
   <script src="swagger-viewer.js"></script>
 </body>
 </html>

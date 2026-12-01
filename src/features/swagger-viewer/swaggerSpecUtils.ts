@@ -1,5 +1,13 @@
 import { isHttpUrl } from '../../utils/domain';
 
+const VALID_SWAGGER_UIS = new Set<SwaggerDefaultUi>(['swagger', 'redoc', 'rapidoc']);
+
+export function normalizeSwaggerDefaultUi(value: unknown): SwaggerDefaultUi {
+  return typeof value === 'string' && VALID_SWAGGER_UIS.has(value as SwaggerDefaultUi)
+    ? (value as SwaggerDefaultUi)
+    : 'swagger';
+}
+
 interface OpenApiServerEntry {
   url?: string;
   description?: string;

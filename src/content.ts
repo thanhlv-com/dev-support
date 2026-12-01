@@ -13,6 +13,7 @@ import {
   detectSwaggerInDocument,
   extractRawDocumentText
 } from './features/swagger-viewer/swaggerDetector';
+import { normalizeSwaggerDefaultUi } from './features/swagger-viewer/swaggerSpecUtils';
 import { SwaggerViewerMount } from './features/swagger-viewer/SwaggerViewerMount';
 import { isMediumHostname } from './utils/domain';
 
@@ -119,7 +120,7 @@ class ContentScriptManager {
       if (areaName !== 'sync' || !changes.swaggerDefaultUi) {
         return;
       }
-      this.swaggerDefaultUi = changes.swaggerDefaultUi.newValue === 'redoc' ? 'redoc' : 'swagger';
+      this.swaggerDefaultUi = normalizeSwaggerDefaultUi(changes.swaggerDefaultUi.newValue);
     });
   }
 

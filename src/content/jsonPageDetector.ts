@@ -1,3 +1,5 @@
+import { normalizeSwaggerDefaultUi } from '../features/swagger-viewer/swaggerSpecUtils';
+
 const JSON_VIEWER_STYLES_ID = 'dev-support-json-viewer-styles';
 const JSON_URL_PATTERNS = [/\/api\//, /\.json(\?|$)/, /\/rest\//, /\/graphql/, /\/v\d+\//];
 
@@ -59,6 +61,6 @@ export async function loadContentFeaturePreferences(): Promise<{
       swaggerViewer: result.swaggerViewer !== false,
       imageDownloader: result.imageDownloader !== false
     },
-    swaggerDefaultUi: result.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger'
+    swaggerDefaultUi: normalizeSwaggerDefaultUi(result.swaggerDefaultUi)
   };
 }

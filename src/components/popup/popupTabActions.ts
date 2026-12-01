@@ -1,5 +1,6 @@
 import { createAndDownloadImageZip } from '../../features/image-downloader/ImageZipService';
 import { StorageManager } from '../../features/storage-manager/StorageManager';
+import { normalizeSwaggerDefaultUi } from '../../features/swagger-viewer/swaggerSpecUtils';
 import { isHttpUrl } from '../../utils/domain';
 import { generateScreenshotFilename } from '../../utils/download';
 import { PopupFeatureFlags, PopupToggleableFeature } from './FeatureTogglesSection';
@@ -33,7 +34,7 @@ export async function loadActiveFeatureSummary(): Promise<{
     swaggerViewer: result.swaggerViewer !== false,
     imageDownloader: result.imageDownloader !== false
   };
-  const swaggerDefaultUi: SwaggerDefaultUi = result.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger';
+  const swaggerDefaultUi = normalizeSwaggerDefaultUi(result.swaggerDefaultUi);
 
   let activeCount = 0;
   if (flags.freediumFeature) activeCount++;

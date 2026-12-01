@@ -22,8 +22,8 @@ interface FeatureItemConfig {
 const FEATURE_ITEMS: FeatureItemConfig[] = [
   {
     key: 'swaggerViewer',
-    title: '⚡ Swagger / ReDoc UI',
-    description: 'Auto-render YAML, YML & JSON OpenAPI specs'
+    title: '⚡ OpenAPI UI Viewer',
+    description: 'Swagger UI, ReDoc & RapiDoc for YAML/JSON'
   },
   {
     key: 'jsonViewer',
@@ -76,7 +76,7 @@ export const FeatureTogglesSection: React.FC<{
                   className={`popup-segmented__btn ${swaggerDefaultUi === 'swagger' ? 'is-active' : ''}`}
                   onClick={() => onChangeSwaggerDefaultUi('swagger')}
                 >
-                  ⚡ Swagger UI
+                  ⚡ Swagger
                 </button>
                 <button
                   type="button"
@@ -84,6 +84,13 @@ export const FeatureTogglesSection: React.FC<{
                   onClick={() => onChangeSwaggerDefaultUi('redoc')}
                 >
                   📘 ReDoc
+                </button>
+                <button
+                  type="button"
+                  className={`popup-segmented__btn ${swaggerDefaultUi === 'rapidoc' ? 'is-active' : ''}`}
+                  onClick={() => onChangeSwaggerDefaultUi('rapidoc')}
+                >
+                  🚀 RapiDoc
                 </button>
               </div>
             </div>
