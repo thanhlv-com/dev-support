@@ -154,7 +154,7 @@ const htmlContent = `
             <h1>Dev Support Extension Icons</h1>
             <p>Professional Chrome extension icons with developer tools theme</p>
         </div>
-        
+
         <div class="icon-grid">
             ${icons.map(icon => `
             <div class="icon-item">
@@ -164,7 +164,7 @@ const htmlContent = `
             </div>
             `).join('')}
         </div>
-        
+
         <div class="instructions">
             <h3>🔄 Conversion Instructions</h3>
             <p>To convert these SVG icons to PNG format:</p>

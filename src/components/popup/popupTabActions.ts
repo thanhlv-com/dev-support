@@ -1,0 +1,111 @@
+import { createAndDownloadImageZip } from '../../features/image-downloader/ImageZipService';
+import { StorageManager } from '../../features/storage-manager/StorageManager';
+import { generateScreenshotFilename } from '../../utils/download';
+
+// Self-contained function serialized by chrome.scripting.executeScript.
+function scrapeTabImagesForPopup(): ImageInfo[] {
+  const seen = new Set<string>();
+  const collected: ImageInfo[] = [];
+
+  document.querySelectorAll('img').forEach((img) => {
+    if (!img.src || seen.has(img.src)) {
+      return;
+    }
+    seen.add(img.src);
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (width < 32 && height < 32 && (width !== 0 || height !== 0)) {
+      return;
+    }
+    const rawName = img.src.split('/').pop()?.split('?')[0] || `image_${Date.now()}.jpg`;
+    collected.push({
+      url: img.src,
+      filename: rawName.replace(/[^a-zA-Z0-9.-]/g, '_'),
+      width,
+      height
+    });
+  });
+
+  return collected;
+}
+
+export async function requestTabCapture(
+  tab: chrome.tabs.Tab,
+  fullPage: boolean
+): Promise<{ success: boolean; error?: string }> {
+  return chrome.runtime.sendMessage({
+    action: 'captureScreen',
+    options: {
+      fullPage,
+      format: 'png',
+      quality: 90,
+      filename: generateScreenshotFilename(tab.url, fullPage)
+    }
+  });
+}
+
+export async function deleteHistoryByRetention(retentionDays: number): Promise<{
+  success: boolean;
+  deletedCount: number;
+  error?: string;
+}> {
+  const response = await chrome.runtime.sendMessage({
+    action: 'deleteHistoryNow',
+    historyConfig: {
+      enabled: true,
+      retentionDays,
+      interval: 'daily',
+      deleteOnStartup: false,
+      excludePatterns: []
+    }
+  });
+
+  return {
+    success: Boolean(response?.success),
+    deletedCount: response?.data?.deletedCount ?? 0,
+    error: response?.error
+  };
+}
+
+export async function executeTabStorageAction(
+  tab: chrome.tabs.Tab,
+  action: 'export' | 'clear'
+): Promise<string> {
+  const response = await chrome.runtime.sendMessage({
+    action: action === 'export' ? 'exportStorage' : 'clearStorage',
+    url: tab.url,
+    tabId: tab.id
+  });
+
+  if (!response?.success) {
+    throw new Error(response?.error || `Failed to ${action} storage`);
+  }
+
+  if (action === 'export') {
+    StorageManager.getInstance().downloadStorageAsFile(response.data);
+    return 'Storage exported successfully!';
+  }
+
+  const { domain, cookies, localStorage: localCount, sessionStorage: sessionCount, indexedDB } = response.data;
+  const totalCleared = cookies + localCount + sessionCount + (indexedDB || 0);
+  return `Cleared ${totalCleared} storage items for ${domain}`;
+}
+
+export async function collectAndZipTabImages(
+  tabId: number,
+  onProgress: (message: string) => void
+): Promise<DownloadProgress | null> {
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: scrapeTabImagesForPopup
+  });
+  const images = results[0]?.result || [];
+
+  if (images.length === 0) {
+    return null;
+  }
+
+  return createAndDownloadImageZip(images, (state) => {
+    onProgress(`Adding image ${state.completed + 1}/${state.total} to zip...`);
+  });
+}

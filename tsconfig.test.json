@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "outDir": "./.test-dist",
+    "noEmit": false,
+    "sourceMap": false
+  },
+  "include": [
+    "src/types/**/*.d.ts",
+    "tests/**/*.d.ts",
+    "src/utils/**/*.ts",
+    "src/features/proxy/ProxyValidator.ts",
+    "src/features/proxy/PacScriptGenerator.ts",
+    "src/features/proxy/proxyFactories.ts",
+    "tests/**/*.test.ts"
+  ],
+  "exclude": ["node_modules", "dist", ".test-dist"]
+}

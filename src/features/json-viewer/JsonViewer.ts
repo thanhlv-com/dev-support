@@ -1,28 +1,48 @@
-interface JsonNode {
-  key?: string;
-  value: any;
-  type: 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
-  expanded?: boolean;
-  path: string;
-}
+import { escapeRegExp } from '../../utils/domain';
+import {
+  buildComplexNodeHeader,
+  buildErrorElement,
+  buildFormattedView,
+  buildSimpleNodeElement,
+  buildToolbarElement,
+  JsonNode,
+  JsonViewerOptions,
+  RenderNodeContext
+} from './JsonNodeRenderer';
 
-interface JsonViewerOptions {
-  theme?: 'dark' | 'light';
-  collapsible?: boolean;
-  searchable?: boolean;
-  copyable?: boolean;
-  formattable?: boolean;
+export function buildHighlightedFragment(text: string, searchTerm: string): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  if (!searchTerm) {
+    fragment.appendChild(document.createTextNode(text));
+    return fragment;
+  }
+
+  const regex = new RegExp(`(${escapeRegExp(searchTerm)})`, 'gi');
+  const parts = text.split(regex);
+
+  parts.forEach((part, index) => {
+    if (index % 2 === 1) {
+      const mark = document.createElement('mark');
+      mark.className = 'json-viewer__highlighted';
+      mark.textContent = part;
+      fragment.appendChild(mark);
+    } else if (part) {
+      fragment.appendChild(document.createTextNode(part));
+    }
+  });
+
+  return fragment;
 }
 
 export class JsonViewer {
   private container: HTMLElement;
-  private jsonData: any;
+  private jsonData: unknown;
   private options: JsonViewerOptions;
-  private searchTerm: string = '';
+  private searchTerm = '';
   private expandedPaths: Set<string> = new Set();
-  private isFormattedView: boolean = false;
+  private isFormattedView = false;
 
-  constructor(container: HTMLElement, jsonData: any, options: JsonViewerOptions = {}) {
+  constructor(container: HTMLElement, jsonData: unknown, options: JsonViewerOptions = {}) {
     this.container = container;
     this.jsonData = jsonData;
     this.options = {
@@ -33,207 +53,113 @@ export class JsonViewer {
       formattable: true,
       ...options
     };
-    
-    // Expand all nodes by default
-    this.expandAll();
+
+    this.addAllPaths(this.jsonData, '');
     this.render();
   }
 
+  public updateData(jsonData: unknown): void {
+    this.jsonData = jsonData;
+    this.render();
+  }
+
+  public destroy(): void {
+    this.container.replaceChildren();
+    this.expandedPaths.clear();
+  }
+
   private render(): void {
-    this.container.innerHTML = '';
+    this.container.replaceChildren();
     this.container.className = `json-viewer json-viewer--${this.options.theme}`;
-    
+
     if (this.options.searchable || this.options.copyable || this.options.formattable) {
-      this.renderToolbar();
+      const toolbar = buildToolbarElement(this.options, this.isFormattedView, {
+        onSearch: (term) => {
+          this.searchTerm = term;
+          this.highlightSearch();
+        },
+        onCopy: () => {
+          void this.copyToClipboard();
+        },
+        onToggleFormat: () => this.toggleFormat(),
+        onExpandAll: () => this.expandAll(),
+        onCollapseAll: () => this.collapseAll()
+      });
+      this.container.appendChild(toolbar);
     }
-    
+
     const jsonContainer = document.createElement('div');
     jsonContainer.className = 'json-viewer__content';
-    
+
     try {
       if (this.isFormattedView) {
-        this.renderFormattedJson(jsonContainer);
+        jsonContainer.appendChild(buildFormattedView(this.jsonData));
       } else {
-        this.renderJsonNode(jsonContainer, this.jsonData, '', '');
+        this.renderJsonNode({ container: jsonContainer, value: this.jsonData, key: '', path: '' });
       }
     } catch (error) {
-      this.renderError(jsonContainer, 'Invalid JSON data');
+      console.error('Failed to render JSON data:', error);
+      jsonContainer.appendChild(buildErrorElement('Invalid JSON data'));
     }
-    
+
     this.container.appendChild(jsonContainer);
   }
 
-  private renderToolbar(): void {
-    const toolbar = document.createElement('div');
-    toolbar.className = 'json-viewer__toolbar';
-    
-    if (this.options.searchable) {
-      const searchContainer = document.createElement('div');
-      searchContainer.className = 'json-viewer__search';
-      
-      const searchInput = document.createElement('input');
-      searchInput.type = 'text';
-      searchInput.placeholder = 'Search JSON...';
-      searchInput.className = 'json-viewer__search-input';
-      searchInput.addEventListener('input', (e) => {
-        this.searchTerm = (e.target as HTMLInputElement).value.toLowerCase();
-        this.highlightSearch();
-      });
-      
-      searchContainer.appendChild(searchInput);
-      toolbar.appendChild(searchContainer);
+  private renderJsonNode(context: RenderNodeContext): void {
+    const node = this.createJsonNode(context);
+    const element = document.createElement('div');
+    element.className = 'json-viewer__node';
+    element.dataset.path = node.path;
+
+    if (node.type === 'object' || node.type === 'array') {
+      this.appendComplexNode(element, node);
+    } else {
+      element.appendChild(buildSimpleNodeElement(node));
     }
-    
-    if (this.options.copyable) {
-      const copyButton = document.createElement('button');
-      copyButton.className = 'json-viewer__copy-btn';
-      copyButton.innerHTML = '📋 Copy JSON';
-      copyButton.addEventListener('click', () => this.copyToClipboard());
-      toolbar.appendChild(copyButton);
-    }
-    
-    if (this.options.formattable) {
-      const formatButton = document.createElement('button');
-      formatButton.className = 'json-viewer__format-btn';
-      formatButton.innerHTML = this.isFormattedView ? '🌳 Tree View' : '📄 Format JSON';
-      formatButton.addEventListener('click', () => this.toggleFormat());
-      toolbar.appendChild(formatButton);
-    }
-    
-    if (!this.isFormattedView) {
-      const expandAllButton = document.createElement('button');
-      expandAllButton.className = 'json-viewer__expand-btn';
-      expandAllButton.innerHTML = '⬇️ Expand All';
-      expandAllButton.addEventListener('click', () => this.expandAll());
-      
-      const collapseAllButton = document.createElement('button');
-      collapseAllButton.className = 'json-viewer__collapse-btn';
-      collapseAllButton.innerHTML = '⬆️ Collapse All';
-      collapseAllButton.addEventListener('click', () => this.collapseAll());
-      
-      toolbar.appendChild(expandAllButton);
-      toolbar.appendChild(collapseAllButton);
-    }
-    
-    this.container.appendChild(toolbar);
+
+    context.container.appendChild(element);
   }
 
-  private renderJsonNode(container: HTMLElement, value: any, key: string, path: string): void {
-    const node = this.createJsonNode(value, key, path);
-    const element = this.createNodeElement(node);
-    container.appendChild(element);
-  }
-
-  private createJsonNode(value: any, key: string, path: string): JsonNode {
-    const fullPath = path ? `${path}.${key}` : key;
-    
-    if (value === null) {
-      return { key, value, type: 'null', path: fullPath };
+  private createJsonNode(context: RenderNodeContext): JsonNode {
+    const fullPath = context.path ? `${context.path}.${context.key}` : context.key;
+    if (context.value === null) {
+      return { key: context.key, value: null, type: 'null', path: fullPath };
     }
-    
-    const type = Array.isArray(value) ? 'array' : typeof value;
+
+    const type = Array.isArray(context.value) ? 'array' : typeof context.value;
     return {
-      key,
-      value,
+      key: context.key,
+      value: context.value,
       type: type as JsonNode['type'],
       expanded: this.expandedPaths.has(fullPath),
       path: fullPath
     };
   }
 
-  private createNodeElement(node: JsonNode): HTMLElement {
-    const element = document.createElement('div');
-    element.className = 'json-viewer__node';
-    element.dataset.path = node.path;
-    
-    if (node.type === 'object' || node.type === 'array') {
-      this.renderComplexNode(element, node);
-    } else {
-      this.renderSimpleNode(element, node);
-    }
-    
-    return element;
-  }
-
-  private renderComplexNode(element: HTMLElement, node: JsonNode): void {
-    const header = document.createElement('div');
-    header.className = 'json-viewer__node-header';
-    
-    if (this.options.collapsible) {
-      const toggle = document.createElement('span');
-      toggle.className = `json-viewer__toggle ${node.expanded ? 'json-viewer__toggle--expanded' : ''}`;
-      toggle.innerHTML = node.expanded ? '▼' : '▶';
-      toggle.addEventListener('click', () => this.toggleNode(node.path));
-      header.appendChild(toggle);
-    }
-    
-    if (node.key) {
-      const keySpan = document.createElement('span');
-      keySpan.className = 'json-viewer__key';
-      keySpan.textContent = `"${node.key}": `;
-      header.appendChild(keySpan);
-    }
-    
-    const typeInfo = document.createElement('span');
-    typeInfo.className = 'json-viewer__type-info';
-    
-    if (node.type === 'array') {
-      typeInfo.textContent = `Array[${node.value.length}]`;
-    } else {
-      const keys = Object.keys(node.value);
-      typeInfo.textContent = `Object{${keys.length}}`;
-    }
-    
-    header.appendChild(typeInfo);
+  private appendComplexNode(element: HTMLElement, node: JsonNode): void {
+    const header = buildComplexNodeHeader(
+      node,
+      Boolean(this.options.collapsible),
+      (path) => this.toggleNode(path)
+    );
     element.appendChild(header);
-    
-    if (node.expanded || !this.options.collapsible) {
-      const content = document.createElement('div');
-      content.className = 'json-viewer__node-content';
-      
-      if (node.type === 'array') {
-        node.value.forEach((item: any, index: number) => {
-          this.renderJsonNode(content, item, index.toString(), node.path);
-        });
-      } else {
-        Object.entries(node.value).forEach(([key, value]) => {
-          this.renderJsonNode(content, value, key, node.path);
-        });
-      }
-      
-      element.appendChild(content);
-    }
-  }
 
-  private renderSimpleNode(element: HTMLElement, node: JsonNode): void {
-    const nodeContent = document.createElement('div');
-    nodeContent.className = 'json-viewer__simple-node';
-    
-    if (node.key) {
-      const keySpan = document.createElement('span');
-      keySpan.className = 'json-viewer__key';
-      keySpan.textContent = `"${node.key}": `;
-      nodeContent.appendChild(keySpan);
+    if (!node.expanded && this.options.collapsible) {
+      return;
     }
-    
-    const valueSpan = document.createElement('span');
-    valueSpan.className = `json-viewer__value json-viewer__value--${node.type}`;
-    
-    if (node.type === 'string') {
-      valueSpan.textContent = `"${node.value}"`;
-    } else {
-      valueSpan.textContent = String(node.value);
-    }
-    
-    nodeContent.appendChild(valueSpan);
-    element.appendChild(nodeContent);
-  }
 
-  private renderError(container: HTMLElement, message: string): void {
-    const errorElement = document.createElement('div');
-    errorElement.className = 'json-viewer__error';
-    errorElement.textContent = message;
-    container.appendChild(errorElement);
+    const content = document.createElement('div');
+    content.className = 'json-viewer__node-content';
+
+    const entries = node.type === 'array'
+      ? (node.value as unknown[]).map((val, idx): [string, unknown] => [String(idx), val])
+      : Object.entries(node.value as Record<string, unknown>);
+
+    entries.forEach(([key, value]) => {
+      this.renderJsonNode({ container: content, value, key, path: node.path });
+    });
+
+    element.appendChild(content);
   }
 
   private toggleNode(path: string): void {
@@ -256,83 +182,62 @@ export class JsonViewer {
     this.render();
   }
 
-  private addAllPaths(obj: any, currentPath: string): void {
-    if (typeof obj === 'object' && obj !== null) {
-      this.expandedPaths.add(currentPath);
-      
-      Object.entries(obj).forEach(([key, value]) => {
-        const newPath = currentPath ? `${currentPath}.${key}` : key;
-        this.addAllPaths(value, newPath);
-      });
+  private addAllPaths(value: unknown, currentPath: string): void {
+    if (typeof value !== 'object' || value === null) {
+      return;
     }
+
+    this.expandedPaths.add(currentPath);
+    Object.entries(value as Record<string, unknown>).forEach(([key, child]) => {
+      const nextPath = currentPath ? `${currentPath}.${key}` : key;
+      this.addAllPaths(child, nextPath);
+    });
   }
 
   private highlightSearch(): void {
     if (this.isFormattedView) {
-      // For formatted view, highlight within the pre element
       const preElement = this.container.querySelector('.json-viewer__formatted-text');
-      if (preElement && this.searchTerm) {
-        const text = preElement.textContent || '';
-        const regex = new RegExp(`(${this.searchTerm})`, 'gi');
-        const highlightedText = text.replace(regex, '<mark class="json-viewer__highlighted">$1</mark>');
-        preElement.innerHTML = highlightedText;
+      if (!preElement) {
+        return;
       }
-    } else {
-      // For tree view, highlight keys and values
-      const nodes = this.container.querySelectorAll('.json-viewer__key, .json-viewer__value');
-      nodes.forEach((node) => {
-        const text = node.textContent || '';
-        if (this.searchTerm && text.toLowerCase().includes(this.searchTerm)) {
-          node.classList.add('json-viewer__highlighted');
-        } else {
-          node.classList.remove('json-viewer__highlighted');
-        }
-      });
+      const rawText = JSON.stringify(this.jsonData, null, 2);
+      preElement.replaceChildren(buildHighlightedFragment(rawText, this.searchTerm));
+      return;
     }
+
+    const nodes = this.container.querySelectorAll('.json-viewer__key, .json-viewer__value');
+    nodes.forEach((node) => {
+      const text = (node.textContent || '').toLowerCase();
+      const matched = Boolean(this.searchTerm) && text.includes(this.searchTerm);
+      node.classList.toggle('json-viewer__highlighted', matched);
+    });
   }
 
   private async copyToClipboard(): Promise<void> {
+    const copyButton = this.container.querySelector('.json-viewer__copy-btn') as HTMLElement | null;
     try {
       const jsonString = JSON.stringify(this.jsonData, null, 2);
       await navigator.clipboard.writeText(jsonString);
-      
-      const copyBtn = this.container.querySelector('.json-viewer__copy-btn') as HTMLElement;
-      if (copyBtn) {
-        const originalText = copyBtn.innerHTML;
-        copyBtn.innerHTML = '✅ Copied!';
-        setTimeout(() => {
-          copyBtn.innerHTML = originalText;
-        }, 2000);
+
+      if (!copyButton) {
+        return;
       }
+
+      const originalLabel = copyButton.textContent || '📋 Copy JSON';
+      copyButton.textContent = '✅ Copied!';
+      setTimeout(() => {
+        copyButton.textContent = originalLabel;
+      }, 2000);
     } catch (error) {
       console.error('Failed to copy JSON:', error);
+      if (copyButton) {
+        copyButton.textContent = '❌ Copy failed';
+      }
     }
-  }
-
-  public updateData(jsonData: any): void {
-    this.jsonData = jsonData;
-    this.render();
-  }
-
-  private renderFormattedJson(container: HTMLElement): void {
-    const formattedContainer = document.createElement('div');
-    formattedContainer.className = 'json-viewer__formatted-container';
-    
-    const preElement = document.createElement('pre');
-    preElement.className = 'json-viewer__formatted-text';
-    preElement.textContent = JSON.stringify(this.jsonData, null, 2);
-    
-    formattedContainer.appendChild(preElement);
-    container.appendChild(formattedContainer);
   }
 
   private toggleFormat(): void {
     this.isFormattedView = !this.isFormattedView;
     this.render();
-  }
-
-  public destroy(): void {
-    this.container.innerHTML = '';
-    this.expandedPaths.clear();
   }
 }
