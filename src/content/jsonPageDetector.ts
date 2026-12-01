@@ -39,3 +39,26 @@ export function loadJsonViewerStylesheet(): void {
 export function removeJsonViewerStylesheet(): void {
   document.getElementById(JSON_VIEWER_STYLES_ID)?.remove();
 }
+
+export async function loadContentFeaturePreferences(): Promise<{
+  features: FeatureState;
+  swaggerDefaultUi: SwaggerDefaultUi;
+}> {
+  const result = (await chrome.storage.sync.get([
+    'freediumFeature',
+    'jsonViewer',
+    'swaggerViewer',
+    'swaggerDefaultUi',
+    'imageDownloader'
+  ])) as Partial<FeatureSettings>;
+
+  return {
+    features: {
+      freediumFeature: result.freediumFeature !== false,
+      jsonViewer: result.jsonViewer !== false,
+      swaggerViewer: result.swaggerViewer !== false,
+      imageDownloader: result.imageDownloader !== false
+    },
+    swaggerDefaultUi: result.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger'
+  };
+}

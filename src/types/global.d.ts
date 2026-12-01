@@ -46,11 +46,14 @@ declare global {
     excludePatterns: string[];
   }
 
+  type SwaggerDefaultUi = 'swagger' | 'redoc';
+
   // Feature settings interface
   interface FeatureSettings {
     freediumFeature: boolean;
     jsonViewer: boolean;
     swaggerViewer: boolean;
+    swaggerDefaultUi: SwaggerDefaultUi;
     imageDownloader: boolean;
     historyDeletion: HistoryDeletionConfig;
   }

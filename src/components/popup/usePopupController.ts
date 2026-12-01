@@ -9,6 +9,8 @@ import {
   executeTabStorageAction,
   loadActiveFeatureSummary,
   persistAndBroadcastFeatureToggle,
+  persistSwaggerDefaultUi,
+  queryCurrentWindowTab,
   requestTabCapture
 } from './popupTabActions';
 
@@ -42,6 +44,7 @@ export function usePopupController() {
     freediumFeature: true,
     imageDownloader: true
   });
+  const [swaggerDefaultUi, setSwaggerDefaultUi] = useState<SwaggerDefaultUi>('swagger');
   const [storageData, setStorageData] = useState<PopupStorageSummary | null>(null);
   const [captureStatus, setCaptureStatus] = useState<ActionBannerStatus | null>(null);
   const [currentTab, setCurrentTab] = useState<chrome.tabs.Tab | null>(null);
@@ -49,8 +52,7 @@ export function usePopupController() {
 
   const loadCurrentTab = async (): Promise<chrome.tabs.Tab | null> => {
     try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      const resolvedTab = activeTab || (await chrome.tabs.query({ currentWindow: true }))[0] || null;
+      const resolvedTab = await queryCurrentWindowTab();
       setCurrentTab(resolvedTab);
       setStatus((prev) => ({ ...prev, currentUrl: resolvedTab?.url || 'Unknown' }));
       return resolvedTab;
@@ -64,8 +66,9 @@ export function usePopupController() {
 
   const updateActiveCount = async (): Promise<void> => {
     try {
-      const { flags, activeCount } = await loadActiveFeatureSummary();
+      const { flags, swaggerDefaultUi: nextDefaultUi, activeCount } = await loadActiveFeatureSummary();
       setFeatureFlags(flags);
+      setSwaggerDefaultUi(nextDefaultUi);
       setStatus((prev) => ({ ...prev, activeCount }));
     } catch (error) {
       console.error('Error updating active count:', error);
@@ -126,13 +129,10 @@ export function usePopupController() {
   };
 
   const handleDeleteHistory = async (retentionDays: number, description: string): Promise<void> => {
-    const confirmMessage = retentionDays === 0
-      ? '⚠️ Are you sure you want to delete ALL browser history? This action cannot be undone.'
-      : `Delete all browser history older than ${retentionDays} days?`;
-
-    if (!confirm(confirmMessage)) {
-      return;
-    }
+    const prompt = retentionDays === 0
+      ? '⚠️ Delete ALL browser history? This cannot be undone.'
+      : `Delete browser history older than ${retentionDays} days?`;
+    if (!confirm(prompt)) return;
 
     try {
       const result = await deleteHistoryByRetention(retentionDays);
@@ -154,16 +154,12 @@ export function usePopupController() {
       return;
     }
 
-    if (action === 'clear') {
-      const hostname = new URL(currentTab.url).hostname;
-      if (!confirm(`Clear all storage data (cookies, localStorage, sessionStorage, IndexedDB) for ${hostname}?`)) {
-        return;
-      }
+    if (action === 'clear' && !confirm(`Clear all storage data for ${new URL(currentTab.url).hostname}?`)) {
+      return;
     }
 
     try {
-      const message = await executeTabStorageAction(currentTab, action);
-      alert(message);
+      alert(await executeTabStorageAction(currentTab, action));
       await updateStorageCount();
     } catch (error) {
       console.error(`Storage ${action} error:`, error);
@@ -219,6 +215,17 @@ export function usePopupController() {
     }
   };
 
+  const handleChangeSwaggerDefaultUi = async (ui: SwaggerDefaultUi): Promise<void> => {
+    const previous = swaggerDefaultUi;
+    setSwaggerDefaultUi(ui);
+    try {
+      await persistSwaggerDefaultUi(ui);
+    } catch (error) {
+      console.error('Error updating default OpenAPI UI:', error);
+      setSwaggerDefaultUi(previous);
+    }
+  };
+
   const openSettings = (): void => {
     chrome.runtime.openOptionsPage();
   };
@@ -226,10 +233,12 @@ export function usePopupController() {
   return {
     status,
     featureFlags,
+    swaggerDefaultUi,
     storageData,
     captureStatus,
     imageDownloadStatus,
     handleToggleFeature,
+    handleChangeSwaggerDefaultUi,
     handleScreenCapture,
     handleImageDownload,
     handleStorageAction,

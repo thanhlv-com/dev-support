@@ -8,18 +8,21 @@ interface SyncFeatureFlags {
   freediumFeature?: boolean;
   jsonViewer?: boolean;
   swaggerViewer?: boolean;
+  swaggerDefaultUi?: SwaggerDefaultUi;
   imageDownloader?: boolean;
   historyDeletion?: HistoryDeletionConfig;
 }
 
 export async function loadActiveFeatureSummary(): Promise<{
   flags: PopupFeatureFlags;
+  swaggerDefaultUi: SwaggerDefaultUi;
   activeCount: number;
 }> {
   const result = (await chrome.storage.sync.get([
     'freediumFeature',
     'jsonViewer',
     'swaggerViewer',
+    'swaggerDefaultUi',
     'imageDownloader',
     'historyDeletion'
   ])) as SyncFeatureFlags;
@@ -30,6 +33,7 @@ export async function loadActiveFeatureSummary(): Promise<{
     swaggerViewer: result.swaggerViewer !== false,
     imageDownloader: result.imageDownloader !== false
   };
+  const swaggerDefaultUi: SwaggerDefaultUi = result.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger';
 
   let activeCount = 0;
   if (flags.freediumFeature) activeCount++;
@@ -38,7 +42,20 @@ export async function loadActiveFeatureSummary(): Promise<{
   if (flags.imageDownloader) activeCount++;
   if (result.historyDeletion?.enabled) activeCount++;
 
-  return { flags, activeCount };
+  return { flags, swaggerDefaultUi, activeCount };
+}
+
+export async function persistSwaggerDefaultUi(ui: SwaggerDefaultUi): Promise<void> {
+  await chrome.storage.sync.set({ swaggerDefaultUi: ui });
+}
+
+export async function queryCurrentWindowTab(): Promise<chrome.tabs.Tab | null> {
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (activeTab) {
+    return activeTab;
+  }
+  const tabs = await chrome.tabs.query({ currentWindow: true });
+  return tabs[0] || null;
 }
 
 // Self-contained function serialized by chrome.scripting.executeScript.

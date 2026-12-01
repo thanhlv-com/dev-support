@@ -60,13 +60,21 @@
     "64": "icons/icon-64.png",
     "128": "icons/icon-128.png"
   },
+  "sandbox": {
+    "pages": ["redoc-viewer.html"]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:;"
+  },
   "web_accessible_resources": [
     {
       "resources": [
         "icons/*",
         "assets/*",
         "swagger-viewer.html",
-        "swagger-viewer.js"
+        "swagger-viewer.js",
+        "redoc-viewer.html",
+        "redoc-viewer.js"
       ],
       "matches": ["<all_urls>"]
     }

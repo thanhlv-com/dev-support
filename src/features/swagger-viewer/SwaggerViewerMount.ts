@@ -22,7 +22,11 @@ export class SwaggerViewerMount {
     return this.iframe !== null && document.contains(this.iframe);
   }
 
-  public mount(detected: DetectedSwaggerDocument, sourceUrl: string): void {
+  public mount(
+    detected: DetectedSwaggerDocument,
+    sourceUrl: string,
+    defaultUi: SwaggerDefaultUi = 'swagger'
+  ): void {
     this.unmount(false);
 
     this.originalRawText = detected.rawText;
@@ -69,7 +73,8 @@ export class SwaggerViewerMount {
             sourceUrl,
             format: detected.format,
             specVersion: detected.specVersion,
-            title: detected.title
+            title: detected.title,
+            defaultUi
           }
         },
         extensionOrigin

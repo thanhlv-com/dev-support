@@ -12,10 +12,12 @@ const PopupApp: React.FC = () => {
   const {
     status,
     featureFlags,
+    swaggerDefaultUi,
     storageData,
     captureStatus,
     imageDownloadStatus,
     handleToggleFeature,
+    handleChangeSwaggerDefaultUi,
     handleScreenCapture,
     handleImageDownload,
     handleStorageAction,
@@ -34,8 +36,12 @@ const PopupApp: React.FC = () => {
         <div className="admin-section">
           <FeatureTogglesSection
             features={featureFlags}
+            swaggerDefaultUi={swaggerDefaultUi}
             onToggle={(feature, enabled) => {
               void handleToggleFeature(feature, enabled);
+            }}
+            onChangeSwaggerDefaultUi={(ui) => {
+              void handleChangeSwaggerDefaultUi(ui);
             }}
           />
           <QuickActionsSection

@@ -51,6 +51,9 @@ export function parseSettingsImport(jsonText: string): Partial<FeatureSettings> 
   if (typeof parsed.swaggerViewer === 'boolean') {
     sanitized.swaggerViewer = parsed.swaggerViewer;
   }
+  if (parsed.swaggerDefaultUi === 'swagger' || parsed.swaggerDefaultUi === 'redoc') {
+    sanitized.swaggerDefaultUi = parsed.swaggerDefaultUi;
+  }
   if (typeof parsed.imageDownloader === 'boolean') {
     sanitized.imageDownloader = parsed.imageDownloader;
   }

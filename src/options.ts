@@ -54,6 +54,10 @@ class OptionsController {
       if (this.elements.swaggerViewer) {
         this.elements.swaggerViewer.checked = settings.swaggerViewer !== false;
       }
+      if (this.elements.swaggerDefaultUi) {
+        this.elements.swaggerDefaultUi.value = settings.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger';
+        this.elements.swaggerDefaultUi.disabled = settings.swaggerViewer === false;
+      }
       if (this.elements.imageDownloader) {
         this.elements.imageDownloader.checked = settings.imageDownloader !== false;
       }
@@ -78,6 +82,10 @@ class OptionsController {
       input?.addEventListener('change', (event) => {
         void this.handleFeatureToggle(feature, event);
       });
+    });
+
+    this.elements.swaggerDefaultUi?.addEventListener('change', (event) => {
+      void this.handleSwaggerDefaultUiChange(event);
     });
 
     this.elements.openPopup?.addEventListener('click', () => {
@@ -108,12 +116,28 @@ class OptionsController {
 
     try {
       await chrome.storage.sync.set({ [feature]: enabled });
+      if (feature === 'swaggerViewer' && this.elements.swaggerDefaultUi) {
+        this.elements.swaggerDefaultUi.disabled = !enabled;
+      }
       await this.notifyContentScripts(feature, enabled);
       this.showStatus(`${FEATURE_LABELS[feature]} ${enabled ? 'enabled' : 'disabled'}`, 'success');
     } catch (error) {
       console.error(`Error toggling ${feature}:`, error);
       target.checked = !enabled;
       this.showStatus(`Failed to update ${FEATURE_LABELS[feature]}`, 'error');
+    }
+  }
+
+  private async handleSwaggerDefaultUiChange(event: Event): Promise<void> {
+    const target = event.target as HTMLSelectElement;
+    const defaultUi: SwaggerDefaultUi = target.value === 'redoc' ? 'redoc' : 'swagger';
+    try {
+      await chrome.storage.sync.set({ swaggerDefaultUi: defaultUi });
+      const label = defaultUi === 'redoc' ? 'ReDoc' : 'Swagger UI';
+      this.showStatus(`Default OpenAPI UI set to ${label}`, 'success');
+    } catch (error) {
+      console.error('Error updating default OpenAPI UI:', error);
+      this.showStatus('Failed to update Default OpenAPI UI', 'error');
     }
   }
 

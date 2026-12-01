@@ -51,6 +51,7 @@ class ExtensionBackgroundController {
         freediumFeature: true,
         jsonViewer: true,
         swaggerViewer: true,
+        swaggerDefaultUi: 'swagger',
         imageDownloader: true,
         historyDeletion: DEFAULT_HISTORY_CONFIG
       });
@@ -131,6 +132,7 @@ class ExtensionBackgroundController {
         'freediumFeature',
         'jsonViewer',
         'swaggerViewer',
+        'swaggerDefaultUi',
         'imageDownloader',
         'historyDeletion'
       ])) as Partial<FeatureSettings>;
@@ -141,6 +143,7 @@ class ExtensionBackgroundController {
           freediumFeature: settings.freediumFeature !== false,
           jsonViewer: settings.jsonViewer !== false,
           swaggerViewer: settings.swaggerViewer !== false,
+          swaggerDefaultUi: settings.swaggerDefaultUi === 'redoc' ? 'redoc' : 'swagger',
           imageDownloader: settings.imageDownloader !== false,
           historyDeletion: settings.historyDeletion ?? DEFAULT_HISTORY_CONFIG
         }

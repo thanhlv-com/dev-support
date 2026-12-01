@@ -22,8 +22,8 @@ interface FeatureItemConfig {
 const FEATURE_ITEMS: FeatureItemConfig[] = [
   {
     key: 'swaggerViewer',
-    title: '⚡ Swagger / OpenAPI UI',
-    description: 'Auto-render YAML, YML & JSON specs'
+    title: '⚡ Swagger / ReDoc UI',
+    description: 'Auto-render YAML, YML & JSON OpenAPI specs'
   },
   {
     key: 'jsonViewer',
@@ -44,26 +44,51 @@ const FEATURE_ITEMS: FeatureItemConfig[] = [
 
 export const FeatureTogglesSection: React.FC<{
   features: PopupFeatureFlags;
+  swaggerDefaultUi: SwaggerDefaultUi;
   onToggle: (feature: PopupToggleableFeature, enabled: boolean) => void;
-}> = ({ features, onToggle }) => (
+  onChangeSwaggerDefaultUi: (ui: SwaggerDefaultUi) => void;
+}> = ({ features, swaggerDefaultUi, onToggle, onChangeSwaggerDefaultUi }) => (
   <div className="features-section">
     <h2>🎛️ Feature Controls</h2>
     <div className="popup-toggle-list">
       {FEATURE_ITEMS.map((item) => (
-        <label key={item.key} className="popup-toggle-row">
-          <div className="popup-toggle-info">
-            <span className="popup-toggle-title">{item.title}</span>
-            <small className="popup-toggle-desc">{item.description}</small>
-          </div>
-          <span className="popup-switch">
-            <input
-              type="checkbox"
-              checked={features[item.key]}
-              onChange={(event) => onToggle(item.key, event.target.checked)}
-            />
-            <span className="popup-switch-slider" />
-          </span>
-        </label>
+        <div key={item.key} className="popup-toggle-group">
+          <label className="popup-toggle-row">
+            <div className="popup-toggle-info">
+              <span className="popup-toggle-title">{item.title}</span>
+              <small className="popup-toggle-desc">{item.description}</small>
+            </div>
+            <span className="popup-switch">
+              <input
+                type="checkbox"
+                checked={features[item.key]}
+                onChange={(event) => onToggle(item.key, event.target.checked)}
+              />
+              <span className="popup-switch-slider" />
+            </span>
+          </label>
+          {item.key === 'swaggerViewer' && features.swaggerViewer && (
+            <div className="popup-sub-setting">
+              <span className="popup-sub-setting__label">Default UI:</span>
+              <div className="popup-segmented" role="group" aria-label="Default OpenAPI UI">
+                <button
+                  type="button"
+                  className={`popup-segmented__btn ${swaggerDefaultUi === 'swagger' ? 'is-active' : ''}`}
+                  onClick={() => onChangeSwaggerDefaultUi('swagger')}
+                >
+                  ⚡ Swagger UI
+                </button>
+                <button
+                  type="button"
+                  className={`popup-segmented__btn ${swaggerDefaultUi === 'redoc' ? 'is-active' : ''}`}
+                  onClick={() => onChangeSwaggerDefaultUi('redoc')}
+                >
+                  📘 ReDoc
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       ))}
     </div>
   </div>

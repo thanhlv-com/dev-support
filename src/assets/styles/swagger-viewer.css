@@ -147,3 +147,23 @@ body {
 #swagger-ui .topbar {
   display: none;
 }
+
+
+.ds-swagger-btn--default.is-default {
+  background: rgba(133, 234, 45, 0.16);
+  border-color: rgba(133, 234, 45, 0.45);
+  color: #a3f55b;
+}
+
+.ds-redoc-wrapper {
+  width: 100%;
+  height: calc(100vh - 52px);
+  background: #ffffff;
+}
+
+.ds-redoc-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}

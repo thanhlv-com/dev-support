@@ -47,6 +47,7 @@ function createPlugins(isProduction) {
         { from: 'public/popup.html', to: 'popup.html' },
         { from: 'public/options.html', to: 'options.html' },
         { from: 'public/swagger-viewer.html', to: 'swagger-viewer.html' },
+        { from: 'public/redoc-viewer.html', to: 'redoc-viewer.html' },
         { from: 'src/assets/styles/popup.css', to: 'popup.css' },
         { from: 'src/assets/styles/options.css', to: 'options.css' },
         { from: 'src/assets/styles/content.css', to: 'content.css' },
@@ -68,6 +69,11 @@ function createPlugins(isProduction) {
           to: 'assets/swagger/swagger-ui.css',
           info: { minimized: true }
         },
+        {
+          from: 'node_modules/redoc/bundles/redoc.standalone.js',
+          to: 'assets/redoc/redoc.standalone.js',
+          info: { minimized: true }
+        },
         { from: 'public/icons', to: 'icons', noErrorOnMissing: true }
       ]
     }),
@@ -84,7 +90,8 @@ module.exports = (_env, argv) => {
       options: './src/options.ts',
       background: './src/background.ts',
       content: './src/content.ts',
-      'swagger-viewer': './src/swaggerViewerPage.ts'
+      'swagger-viewer': './src/swaggerViewerPage.ts',
+      'redoc-viewer': './src/redocViewerPage.ts'
     },
     output: {
       path: path.resolve(__dirname, 'dist'),

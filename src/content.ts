@@ -3,6 +3,7 @@
 import { FreediumButtonController } from './content/freediumButton';
 import {
   isJsonPage,
+  loadContentFeaturePreferences,
   loadJsonViewerStylesheet,
   removeJsonViewerStylesheet
 } from './content/jsonPageDetector';
@@ -42,6 +43,7 @@ class ContentScriptManager {
   private navigationTimer: number | null = null;
   private cachedRawText: string | null = null;
   private cachedRawUrl = '';
+  private swaggerDefaultUi: SwaggerDefaultUi = 'swagger';
 
   private constructor() {
     void this.init();
@@ -92,19 +94,9 @@ class ContentScriptManager {
 
   private async loadFeatureStates(): Promise<void> {
     try {
-      const result = (await chrome.storage.sync.get([
-        'freediumFeature',
-        'jsonViewer',
-        'swaggerViewer',
-        'imageDownloader'
-      ])) as Partial<FeatureState>;
-
-      this.features = {
-        freediumFeature: result.freediumFeature !== false,
-        jsonViewer: result.jsonViewer !== false,
-        swaggerViewer: result.swaggerViewer !== false,
-        imageDownloader: result.imageDownloader !== false
-      };
+      const prefs = await loadContentFeaturePreferences();
+      this.features = prefs.features;
+      this.swaggerDefaultUi = prefs.swaggerDefaultUi;
     } catch (error) {
       console.error('Error loading feature states:', error);
     }
@@ -121,6 +113,13 @@ class ContentScriptManager {
         this.initializeFeatures();
         sendResponse({ success: true });
       }
+    });
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'sync' || !changes.swaggerDefaultUi) {
+        return;
+      }
+      this.swaggerDefaultUi = changes.swaggerDefaultUi.newValue === 'redoc' ? 'redoc' : 'swagger';
     });
   }
 
@@ -159,7 +158,7 @@ class ContentScriptManager {
       this.freediumButton.unmount();
       this.removeJsonViewer();
       this.removeImageDownloader();
-      this.swaggerMount.mount(detectedSwagger, window.location.href);
+      this.swaggerMount.mount(detectedSwagger, window.location.href, this.swaggerDefaultUi);
       return;
     }
 

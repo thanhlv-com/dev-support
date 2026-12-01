@@ -10,6 +10,8 @@ test('parseSettingsImport whitelists only known settings and strips unknown keys
   const input = JSON.stringify({
     freediumFeature: false,
     jsonViewer: true,
+    swaggerViewer: true,
+    swaggerDefaultUi: 'redoc',
     maliciousKey: 'injected',
     historyDeletion: {
       enabled: true,
@@ -23,7 +25,20 @@ test('parseSettingsImport whitelists only known settings and strips unknown keys
   const parsed = parseSettingsImport(input) as Record<string, unknown>;
   assert.equal(parsed.freediumFeature, false);
   assert.equal(parsed.jsonViewer, true);
+  assert.equal(parsed.swaggerViewer, true);
+  assert.equal(parsed.swaggerDefaultUi, 'redoc');
   assert.equal('maliciousKey' in parsed, false);
+});
+
+test('parseSettingsImport ignores invalid swaggerDefaultUi values', () => {
+  const input = JSON.stringify({
+    swaggerViewer: true,
+    swaggerDefaultUi: 'invalid-ui'
+  });
+
+  const parsed = parseSettingsImport(input) as Record<string, unknown>;
+  assert.equal(parsed.swaggerViewer, true);
+  assert.equal('swaggerDefaultUi' in parsed, false);
 });
 
 test('parseSettingsImport rejects negative retentionDays', () => {

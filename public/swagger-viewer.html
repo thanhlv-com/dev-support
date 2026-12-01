@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dev Support - Swagger UI Viewer</title>
+  <title>Dev Support - OpenAPI Viewer</title>
   <link rel="stylesheet" href="assets/swagger/swagger-ui.css">
   <link rel="stylesheet" href="assets/styles/swagger-viewer.css">
 </head>
 <body>
   <header class="ds-swagger-toolbar">
     <div class="ds-swagger-toolbar__brand">
-      <span class="ds-swagger-toolbar__logo">⚡ Swagger UI</span>
+      <span class="ds-swagger-toolbar__logo">⚡ OpenAPI Viewer</span>
       <span id="swagger-version-badge" class="ds-swagger-badge ds-swagger-badge--version">OpenAPI</span>
       <span id="swagger-format-badge" class="ds-swagger-badge ds-swagger-badge--format">YAML</span>
       <span id="swagger-source-url" class="ds-swagger-toolbar__url" title=""></span>
@@ -18,21 +18,28 @@
     <div class="ds-swagger-toolbar__actions">
       <div class="ds-swagger-tabs" role="tablist">
         <button id="tab-swagger-ui" class="ds-swagger-btn ds-swagger-btn--tab is-active" type="button">
-          Swagger UI
+          ⚡ Swagger UI
+        </button>
+        <button id="tab-redoc" class="ds-swagger-btn ds-swagger-btn--tab" type="button">
+          📘 ReDoc
         </button>
         <button id="tab-raw-source" class="ds-swagger-btn ds-swagger-btn--tab" type="button">
-          Raw Source
+          📄 Raw
         </button>
       </div>
+      <button id="btn-set-default" class="ds-swagger-btn ds-swagger-btn--default" type="button" title="Save current UI as default">
+        ☆ Set Default
+      </button>
       <button id="btn-copy-spec" class="ds-swagger-btn" type="button">📋 Copy</button>
       <button id="btn-download-spec" class="ds-swagger-btn" type="button">⬇️ Download</button>
     </div>
   </header>
 
   <main class="ds-swagger-main">
-    <div id="swagger-loading" class="ds-swagger-state">Loading Swagger specification...</div>
+    <div id="swagger-loading" class="ds-swagger-state">Loading OpenAPI specification...</div>
     <div id="swagger-error" class="ds-swagger-state ds-swagger-state--error" hidden></div>
-    <div id="swagger-ui"></div>
+    <div id="swagger-ui" hidden></div>
+    <div id="redoc-wrapper" class="ds-redoc-wrapper" hidden></div>
     <pre id="raw-source-view" class="ds-swagger-raw" hidden></pre>
   </main>
 
