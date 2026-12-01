@@ -48,6 +48,9 @@ export function parseSettingsImport(jsonText: string): Partial<FeatureSettings> 
   if (typeof parsed.jsonViewer === 'boolean') {
     sanitized.jsonViewer = parsed.jsonViewer;
   }
+  if (typeof parsed.swaggerViewer === 'boolean') {
+    sanitized.swaggerViewer = parsed.swaggerViewer;
+  }
   if (typeof parsed.imageDownloader === 'boolean') {
     sanitized.imageDownloader = parsed.imageDownloader;
   }

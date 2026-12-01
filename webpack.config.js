@@ -46,11 +46,28 @@ function createPlugins(isProduction) {
         { from: 'public/manifest.json', to: 'manifest.json' },
         { from: 'public/popup.html', to: 'popup.html' },
         { from: 'public/options.html', to: 'options.html' },
+        { from: 'public/swagger-viewer.html', to: 'swagger-viewer.html' },
         { from: 'src/assets/styles/popup.css', to: 'popup.css' },
         { from: 'src/assets/styles/options.css', to: 'options.css' },
         { from: 'src/assets/styles/content.css', to: 'content.css' },
         { from: 'src/assets/styles/json-viewer.css', to: 'assets/styles/json-viewer.css' },
         { from: 'src/assets/styles/image-downloader.css', to: 'assets/styles/image-downloader.css' },
+        { from: 'src/assets/styles/swagger-viewer.css', to: 'assets/styles/swagger-viewer.css' },
+        {
+          from: 'node_modules/swagger-ui-dist/swagger-ui-bundle.js',
+          to: 'assets/swagger/swagger-ui-bundle.js',
+          info: { minimized: true }
+        },
+        {
+          from: 'node_modules/swagger-ui-dist/swagger-ui-standalone-preset.js',
+          to: 'assets/swagger/swagger-ui-standalone-preset.js',
+          info: { minimized: true }
+        },
+        {
+          from: 'node_modules/swagger-ui-dist/swagger-ui.css',
+          to: 'assets/swagger/swagger-ui.css',
+          info: { minimized: true }
+        },
         { from: 'public/icons', to: 'icons', noErrorOnMissing: true }
       ]
     }),
@@ -66,7 +83,8 @@ module.exports = (_env, argv) => {
       popup: './src/popup.tsx',
       options: './src/options.ts',
       background: './src/background.ts',
-      content: './src/content.ts'
+      content: './src/content.ts',
+      'swagger-viewer': './src/swaggerViewerPage.ts'
     },
     output: {
       path: path.resolve(__dirname, 'dist'),

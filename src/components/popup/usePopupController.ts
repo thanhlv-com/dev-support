@@ -28,6 +28,7 @@ export interface ActionBannerStatus {
 interface SyncFeatureFlags {
   freediumFeature?: boolean;
   jsonViewer?: boolean;
+  swaggerViewer?: boolean;
   imageDownloader?: boolean;
   historyDeletion?: HistoryDeletionConfig;
 }
@@ -62,6 +63,7 @@ export function usePopupController() {
       const result = (await chrome.storage.sync.get([
         'freediumFeature',
         'jsonViewer',
+        'swaggerViewer',
         'imageDownloader',
         'historyDeletion'
       ])) as SyncFeatureFlags;
@@ -69,6 +71,7 @@ export function usePopupController() {
       let count = 0;
       if (result.freediumFeature !== false) count++;
       if (result.jsonViewer !== false) count++;
+      if (result.swaggerViewer !== false) count++;
       if (result.imageDownloader !== false) count++;
       if (result.historyDeletion?.enabled) count++;
 

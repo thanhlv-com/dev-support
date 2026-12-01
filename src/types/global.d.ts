@@ -50,6 +50,7 @@ declare global {
   interface FeatureSettings {
     freediumFeature: boolean;
     jsonViewer: boolean;
+    swaggerViewer: boolean;
     imageDownloader: boolean;
     historyDeletion: HistoryDeletionConfig;
   }
@@ -99,6 +100,7 @@ declare global {
   interface FeatureState {
     freediumFeature: boolean;
     jsonViewer: boolean;
+    swaggerViewer: boolean;
     imageDownloader: boolean;
     [featureName: string]: boolean;
   }

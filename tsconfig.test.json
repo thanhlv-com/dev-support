@@ -14,6 +14,8 @@
     "src/features/proxy/ProxyValidator.ts",
     "src/features/proxy/PacScriptGenerator.ts",
     "src/features/proxy/proxyFactories.ts",
+    "src/features/swagger-viewer/swaggerDetector.ts",
+    "src/features/swagger-viewer/swaggerSpecUtils.ts",
     "tests/**/*.test.ts"
   ],
   "exclude": ["node_modules", "dist", ".test-dist"]

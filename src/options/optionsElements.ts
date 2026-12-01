@@ -4,6 +4,7 @@ export type StatusNotifier = (message: string, type: StatusType) => void;
 export interface OptionsElements {
   freediumFeature: HTMLInputElement | null;
   jsonViewer: HTMLInputElement | null;
+  swaggerViewer: HTMLInputElement | null;
   imageDownloader: HTMLInputElement | null;
   historyDeletion: HTMLInputElement | null;
   proxyEnabled: HTMLInputElement | null;
@@ -42,6 +43,7 @@ export function queryOptionsElements(): OptionsElements {
   return {
     freediumFeature: document.getElementById('freediumFeature') as HTMLInputElement | null,
     jsonViewer: document.getElementById('jsonViewer') as HTMLInputElement | null,
+    swaggerViewer: document.getElementById('swaggerViewer') as HTMLInputElement | null,
     imageDownloader: document.getElementById('imageDownloader') as HTMLInputElement | null,
     historyDeletion: document.getElementById('historyDeletion') as HTMLInputElement | null,
     proxyEnabled: document.getElementById('proxyEnabled') as HTMLInputElement | null,

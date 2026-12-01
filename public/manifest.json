@@ -61,7 +61,12 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["icons/*", "assets/*"],
+      "resources": [
+        "icons/*",
+        "assets/*",
+        "swagger-viewer.html",
+        "swagger-viewer.js"
+      ],
       "matches": ["<all_urls>"]
     }
   ]

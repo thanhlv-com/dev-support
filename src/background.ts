@@ -47,6 +47,7 @@ class ExtensionBackgroundController {
       chrome.storage.sync.set({
         freediumFeature: true,
         jsonViewer: true,
+        swaggerViewer: true,
         imageDownloader: true,
         historyDeletion: DEFAULT_HISTORY_CONFIG
       });
@@ -126,6 +127,7 @@ class ExtensionBackgroundController {
       const settings = (await chrome.storage.sync.get([
         'freediumFeature',
         'jsonViewer',
+        'swaggerViewer',
         'imageDownloader',
         'historyDeletion'
       ])) as Partial<FeatureSettings>;
@@ -135,6 +137,7 @@ class ExtensionBackgroundController {
         settings: {
           freediumFeature: settings.freediumFeature !== false,
           jsonViewer: settings.jsonViewer !== false,
+          swaggerViewer: settings.swaggerViewer !== false,
           imageDownloader: settings.imageDownloader !== false,
           historyDeletion: settings.historyDeletion ?? DEFAULT_HISTORY_CONFIG
         }

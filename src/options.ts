@@ -7,11 +7,12 @@ import { isHttpUrl } from './utils/domain';
 import { downloadJson } from './utils/download';
 import { parseSettingsImport } from './utils/validation';
 
-type ToggleableFeature = 'freediumFeature' | 'jsonViewer' | 'imageDownloader';
+type ToggleableFeature = 'freediumFeature' | 'jsonViewer' | 'swaggerViewer' | 'imageDownloader';
 
 const FEATURE_LABELS: Record<ToggleableFeature, string> = {
   freediumFeature: 'Medium Freedium Redirect',
   jsonViewer: 'JSON Viewer',
+  swaggerViewer: 'Swagger / OpenAPI UI Viewer',
   imageDownloader: 'Image Downloader'
 };
 
@@ -50,6 +51,9 @@ class OptionsController {
       if (this.elements.jsonViewer) {
         this.elements.jsonViewer.checked = settings.jsonViewer !== false;
       }
+      if (this.elements.swaggerViewer) {
+        this.elements.swaggerViewer.checked = settings.swaggerViewer !== false;
+      }
       if (this.elements.imageDownloader) {
         this.elements.imageDownloader.checked = settings.imageDownloader !== false;
       }
@@ -66,6 +70,7 @@ class OptionsController {
     const featureToggles: Array<[HTMLInputElement | null, ToggleableFeature]> = [
       [this.elements.freediumFeature, 'freediumFeature'],
       [this.elements.jsonViewer, 'jsonViewer'],
+      [this.elements.swaggerViewer, 'swaggerViewer'],
       [this.elements.imageDownloader, 'imageDownloader']
     ];
 

@@ -8,6 +8,11 @@ import {
 } from './content/jsonPageDetector';
 import { ImageDownloader } from './features/image-downloader/ImageDownloader';
 import { JsonViewer } from './features/json-viewer/JsonViewer';
+import {
+  detectSwaggerInDocument,
+  extractRawDocumentText
+} from './features/swagger-viewer/swaggerDetector';
+import { SwaggerViewerMount } from './features/swagger-viewer/SwaggerViewerMount';
 import { isMediumHostname } from './utils/domain';
 
 interface ContentScriptMessage extends ChromeMessage {
@@ -24,15 +29,19 @@ class ContentScriptManager {
   private features: FeatureState = {
     freediumFeature: true,
     jsonViewer: true,
+    swaggerViewer: true,
     imageDownloader: true
   };
 
   private readonly freediumButton = new FreediumButtonController();
+  private readonly swaggerMount = new SwaggerViewerMount();
   private jsonViewer: JsonViewer | null = null;
   private imageDownloader: ImageDownloader | null = null;
   private imageDownloaderUI: HTMLElement | null = null;
   private navigationObserver: MutationObserver | null = null;
   private navigationTimer: number | null = null;
+  private cachedRawText: string | null = null;
+  private cachedRawUrl = '';
 
   private constructor() {
     void this.init();
@@ -46,11 +55,14 @@ class ContentScriptManager {
   }
 
   public reinitializeForNavigation(): void {
+    this.cachedRawText = null;
+    this.cachedRawUrl = '';
     this.initializeFeatures();
   }
 
   public destroy(): void {
     this.freediumButton.unmount();
+    this.swaggerMount.unmount(false);
     this.removeJsonViewer();
     this.removeImageDownloader();
     this.navigationObserver?.disconnect();
@@ -63,10 +75,19 @@ class ContentScriptManager {
   }
 
   private async init(): Promise<void> {
+    this.captureRawDocumentSnapshot();
     await this.loadFeatureStates();
     this.setupMessageListener();
     this.initializeFeatures();
     this.setupNavigationWatcher();
+  }
+
+  private captureRawDocumentSnapshot(): void {
+    if (this.cachedRawUrl === window.location.href && this.cachedRawText !== null) {
+      return;
+    }
+    this.cachedRawUrl = window.location.href;
+    this.cachedRawText = extractRawDocumentText(document, window.location.href);
   }
 
   private async loadFeatureStates(): Promise<void> {
@@ -74,12 +95,14 @@ class ContentScriptManager {
       const result = (await chrome.storage.sync.get([
         'freediumFeature',
         'jsonViewer',
+        'swaggerViewer',
         'imageDownloader'
       ])) as Partial<FeatureState>;
 
       this.features = {
         freediumFeature: result.freediumFeature !== false,
         jsonViewer: result.jsonViewer !== false,
+        swaggerViewer: result.swaggerViewer !== false,
         imageDownloader: result.imageDownloader !== false
       };
     } catch (error) {
@@ -124,19 +147,38 @@ class ContentScriptManager {
   }
 
   private initializeFeatures(): void {
+    this.captureRawDocumentSnapshot();
+
+    const detectedSwagger = detectSwaggerInDocument(
+      document,
+      window.location.href,
+      this.cachedRawText
+    );
+
+    if (this.features.swaggerViewer && detectedSwagger) {
+      this.freediumButton.unmount();
+      this.removeJsonViewer();
+      this.removeImageDownloader();
+      this.swaggerMount.mount(detectedSwagger, window.location.href);
+      return;
+    }
+
+    this.swaggerMount.unmount(true);
+
     if (this.features.freediumFeature && isMediumHostname(window.location.hostname)) {
       this.freediumButton.mount();
     } else {
       this.freediumButton.unmount();
     }
 
-    if (this.features.jsonViewer && isJsonPage()) {
+    const isJson = isJsonPage();
+    if (this.features.jsonViewer && isJson) {
       this.initJsonViewer();
     } else {
       this.removeJsonViewer();
     }
 
-    if (this.features.imageDownloader && this.canUseImageDownloader()) {
+    if (this.features.imageDownloader && this.canUseImageDownloader(isJson)) {
       this.initImageDownloader();
     } else {
       this.removeImageDownloader();
@@ -146,7 +188,7 @@ class ContentScriptManager {
   private initJsonViewer(): void {
     this.removeJsonViewer();
     try {
-      const bodyText = document.body.textContent?.trim() || '';
+      const bodyText = this.cachedRawText?.trim() || document.body.textContent?.trim() || '';
       const jsonData: unknown = JSON.parse(bodyText);
 
       loadJsonViewerStylesheet();
@@ -175,9 +217,9 @@ class ContentScriptManager {
     removeJsonViewerStylesheet();
   }
 
-  private canUseImageDownloader(): boolean {
+  private canUseImageDownloader(isJson: boolean): boolean {
     const isExcluded = EXCLUDED_PROTOCOLS.includes(window.location.protocol);
-    return !isExcluded && window.location.hostname !== '' && !isJsonPage();
+    return !isExcluded && window.location.hostname !== '' && !isJson;
   }
 
   private initImageDownloader(): void {
